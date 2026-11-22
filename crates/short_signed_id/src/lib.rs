@@ -46,7 +46,7 @@ impl ShortSignedId {
             return Err(anyhow::anyhow!("Invalid ID format"));
         }
         let mut buf = [0u8; SIGN_SIZE];
-        Base32Unpadded::decode(sign, &mut buf)
+        Base32Unpadded::decode(sign.to_ascii_lowercase(), &mut buf)
             .map_err(|_| anyhow::anyhow!("Invalid Base32 encoding"))?;
         Ok(ShortSignedId { name, sign: buf })
     }
@@ -77,7 +77,7 @@ impl fmt::Display for ShortSignedId {
 
 fn calc_sign(name: &str, key: &[u8; KEY_SIZE], salt: &[u8]) -> anyhow::Result<[u8; SIGN_SIZE]> {
     let mut hmac = Hmac::<Sha256>::new_from_slice(key)?;
-    hmac.update(name.as_bytes());
+    hmac.update(name.to_ascii_lowercase().as_bytes());
     hmac.update(salt);
     let hmac_sign = hmac.finalize().into_bytes();
 
