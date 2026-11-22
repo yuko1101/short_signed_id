@@ -117,10 +117,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "base64"
-version = "0.22.1"
+name = "base32ct"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+checksum = "e27957ac55e90ce032f6736755cd74cea202e97e19f22e8ba2d0bc0413f99ec9"
 
 [[package]]
 name = "bitflags"
@@ -683,7 +683,7 @@ name = "short_signed_id"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "base64",
+ "base32ct",
  "hmac",
  "rand",
  "rand_core",

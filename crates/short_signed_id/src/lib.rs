@@ -1,18 +1,21 @@
 use std::fmt;
 
-use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
+use base32ct::{Base32Unpadded, Encoding};
 use hmac::{Hmac, Mac};
 use rand::Rng;
 use sha2::Sha256;
 
 const KEY_SIZE: usize = 128;
 const SALT_SIZE: usize = 4;
-const HMAC_SLICE_SIZE: usize = 8;
+const HMAC_SLICE_SIZE: usize = 6;
+
+const SIGN_SIZE: usize = SALT_SIZE + HMAC_SLICE_SIZE;
+const B32_LEN: usize = ((SALT_SIZE + HMAC_SLICE_SIZE) * 8 - 1) / 5 + 1;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ShortSignedId {
     name: String,
-    sign: Vec<u8>,
+    sign: [u8; SIGN_SIZE],
 }
 
 impl ShortSignedId {
@@ -39,8 +42,13 @@ impl ShortSignedId {
             .next()
             .ok_or_else(|| anyhow::anyhow!("Invalid ID format"))?
             .as_bytes();
-        let sign = BASE64_URL_SAFE_NO_PAD.decode(sign)?;
-        Ok(ShortSignedId { name, sign })
+        if sign.len() != B32_LEN {
+            return Err(anyhow::anyhow!("Invalid ID format"));
+        }
+        let mut buf = [0u8; SIGN_SIZE];
+        Base32Unpadded::decode(sign, &mut buf)
+            .map_err(|_| anyhow::anyhow!("Invalid Base32 encoding"))?;
+        Ok(ShortSignedId { name, sign: buf })
     }
 
     pub fn verify(&self, key: &[u8; KEY_SIZE]) -> anyhow::Result<bool> {
@@ -55,8 +63,9 @@ impl ShortSignedId {
 
 impl Into<String> for ShortSignedId {
     fn into(self) -> String {
-        let sign_b64 = BASE64_URL_SAFE_NO_PAD.encode(&self.sign);
-        format!("{}.{}", self.name, sign_b64)
+        let mut buf = [0u8; B32_LEN];
+        let encoded = Base32Unpadded::encode(&self.sign, &mut buf).unwrap();
+        format!("{}.{}", self.name, encoded)
     }
 }
 
@@ -66,15 +75,15 @@ impl fmt::Display for ShortSignedId {
     }
 }
 
-fn calc_sign(name: &str, key: &[u8; KEY_SIZE], salt: &[u8]) -> anyhow::Result<Vec<u8>> {
+fn calc_sign(name: &str, key: &[u8; KEY_SIZE], salt: &[u8]) -> anyhow::Result<[u8; SIGN_SIZE]> {
     let mut hmac = Hmac::<Sha256>::new_from_slice(key)?;
     hmac.update(name.as_bytes());
     hmac.update(salt);
     let hmac_sign = hmac.finalize().into_bytes();
 
-    let mut sign = Vec::new();
-    sign.extend_from_slice(salt);
-    sign.extend_from_slice(&hmac_sign[..HMAC_SLICE_SIZE]);
+    let mut sign = [0u8; SIGN_SIZE];
+    sign[..SALT_SIZE].copy_from_slice(salt);
+    sign[SALT_SIZE..].copy_from_slice(&hmac_sign[..HMAC_SLICE_SIZE]);
     Ok(sign)
 }
 

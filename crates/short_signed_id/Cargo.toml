@@ -8,5 +8,5 @@ rand.workspace = true
 rand_core.workspace = true
 anyhow.workspace = true
 sha2 = "0.10.9"
-base64 = "0.22.1"
+base32ct = "0.3.1"
 hmac = "0.12.1"
