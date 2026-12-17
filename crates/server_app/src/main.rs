@@ -1,6 +1,10 @@
 use std::{path::PathBuf, sync::OnceLock};
 
-use axum::{Router, extract::Query, routing::get};
+use axum::{
+    Router,
+    extract::Query,
+    routing::{get, post},
+};
 use clap::Parser;
 use rand_core::OsRng;
 use short_signed_id::ShortSignedId;
@@ -8,9 +12,13 @@ use tokio::net::TcpListener;
 
 use serde::Deserialize;
 
+mod email;
 mod error;
 
 static KEY: OnceLock<[u8; 128]> = OnceLock::new();
+
+static DOMAIN: OnceLock<String> = OnceLock::new();
+static API_KEY: OnceLock<Option<String>> = OnceLock::new();
 
 #[derive(Parser, Debug)]
 struct Args {
@@ -18,6 +26,12 @@ struct Args {
     key_file: PathBuf,
     #[arg(long, short)]
     bind: String,
+    /// Domain for emails.
+    #[arg(long, short, default_value = "unknown.invalid")]
+    domain: String,
+    /// API key for email endpoint. DO NOT make other endpoints public even if you set this key!
+    #[arg(long, short)]
+    api_key: Option<String>,
 }
 
 #[tokio::main]
@@ -28,9 +42,13 @@ async fn main() -> anyhow::Result<()> {
         .map_err(|_| anyhow::anyhow!("Key file must be exactly 128 bytes"))?;
     KEY.set(key).unwrap();
 
+    DOMAIN.set(args.domain).unwrap();
+    API_KEY.set(args.api_key).unwrap();
+
     let app = Router::new()
         .route("/new", get(new_id))
-        .route("/verify", get(verify_id));
+        .route("/verify", get(verify_id))
+        .route("/email/create", post(email::create::create_email));
     let listener = TcpListener::bind(args.bind).await.unwrap();
     axum::serve(listener, app).await.unwrap();
     Ok(())

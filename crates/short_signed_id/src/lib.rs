@@ -10,7 +10,7 @@ const SALT_SIZE: usize = 4;
 const HMAC_SLICE_SIZE: usize = 6;
 
 const SIGN_SIZE: usize = SALT_SIZE + HMAC_SLICE_SIZE;
-const B32_LEN: usize = ((SALT_SIZE + HMAC_SLICE_SIZE) * 8 - 1) / 5 + 1;
+pub const B32_LEN: usize = ((SALT_SIZE + HMAC_SLICE_SIZE) * 8 - 1) / 5 + 1;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ShortSignedId {
