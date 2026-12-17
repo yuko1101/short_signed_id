@@ -33,22 +33,19 @@ impl ShortSignedId {
     }
 
     pub fn parse(id: &str) -> anyhow::Result<ShortSignedId> {
-        let mut parts = id.splitn(2, '.');
-        let name = parts
-            .next()
-            .ok_or_else(|| anyhow::anyhow!("Invalid ID format"))?
-            .to_string();
-        let sign = parts
-            .next()
-            .ok_or_else(|| anyhow::anyhow!("Invalid ID format"))?
-            .as_bytes();
+        let Some((name, sign)) = id.rsplit_once(".") else {
+            return Err(anyhow::anyhow!("Invalid ID format"));
+        };
         if sign.len() != B32_LEN {
             return Err(anyhow::anyhow!("Invalid ID format"));
         }
         let mut buf = [0u8; SIGN_SIZE];
         Base32Unpadded::decode(sign.to_ascii_lowercase(), &mut buf)
             .map_err(|_| anyhow::anyhow!("Invalid Base32 encoding"))?;
-        Ok(ShortSignedId { name, sign: buf })
+        Ok(ShortSignedId {
+            name: name.to_string(),
+            sign: buf,
+        })
     }
 
     pub fn verify(&self, key: &[u8; KEY_SIZE]) -> anyhow::Result<bool> {
