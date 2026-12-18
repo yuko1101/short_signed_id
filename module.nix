@@ -17,6 +17,14 @@ in {
           keyFile = lib.mkOption {
             type = lib.types.str;
           };
+          apiKeyFile = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+          };
+          domainFile = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+          };
           user = lib.mkOption {
             type = lib.types.str;
           };
@@ -33,7 +41,20 @@ in {
       lib.nameValuePair "short-signed-id-${name}" {
         wantedBy = ["multi-user.target"];
         serviceConfig = {
-          ExecStart = "${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/server_app --bind ${instance.bind} --key-file ${instance.keyFile}";
+          ExecStart = let
+            args =
+              [
+                "--bind"
+                instance.bind
+                "--key-file"
+                instance.keyFile
+              ]
+              ++ lib.optionals (instance.apiKeyFile != "") ["--api-key" "`cat ${lib.escapeShellArg instance.apiKeyFile}`"]
+              ++ lib.optionals (instance.domainFile != "") ["--domain" "`cat ${lib.escapeShellArg instance.domainFile}`"];
+            script = pkgs.writeShellScript "${name}-server-app" ''
+              ${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/server_app ${lib.escapeShellArgs args}
+            '';
+          in "${script}";
           Restart = "always";
           RestartSec = 3;
           User = instance.user;
