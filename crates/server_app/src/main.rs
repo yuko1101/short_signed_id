@@ -29,7 +29,7 @@ struct Args {
     /// Domain for emails.
     #[arg(long, short, default_value = "unknown.invalid")]
     domain: String,
-    /// API key for email endpoint. DO NOT make other endpoints public even if you set this key!
+    /// API key for /api endpoint. DO NOT make other endpoints public even if you set this key!
     #[arg(long, short)]
     api_key: Option<String>,
     /// Disable /new endpoint. This is useful if you want to use this server only for email creation.
@@ -50,7 +50,7 @@ async fn main() -> anyhow::Result<()> {
 
     let app = Router::new()
         .route("/verify", get(verify_id))
-        .route("/email/create", post(email::create::create_email));
+        .route("/api/v1/aliases", post(email::create::create_email)); // andy.io compatible endpoint
     let app = if args.disable_new {
         app
     } else {
