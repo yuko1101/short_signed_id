@@ -49,15 +49,15 @@ in {
             args =
               [
                 "--bind"
-                instance.bind
+                (lib.escapeShellArg instance.bind)
                 "--key-file"
-                instance.keyFile
+                (lib.escapeShellArg instance.keyFile)
               ]
               ++ lib.optionals (instance.apiKeyFile != "") ["--api-key" "`cat ${lib.escapeShellArg instance.apiKeyFile}`"]
               ++ lib.optionals (instance.domainFile != "") ["--domain" "`cat ${lib.escapeShellArg instance.domainFile}`"]
               ++ lib.optional instance.disableNew "--disable-new";
             script = pkgs.writeShellScript "${name}-server-app" ''
-              ${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/server_app ${lib.escapeShellArgs args}
+              ${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/server_app ${lib.concatStringsSep " " args}
             '';
           in "${script}";
           Restart = "always";
