@@ -72,7 +72,7 @@ const LOCAL_PART_LIMIT: usize = 64; // defined in RFC 5321, and outlook does all
 // regex for names which are safe to use with most services
 static NAME_REGEX: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(&format!(
-        r"^[a-z][a-z0-9._-]{{0,{}}}[a-z]$",
+        r"^[a-z](?:[a-z0-9._-]{{0,{}}}[a-z])?$",
         LOCAL_PART_LIMIT - 2 /* head and tail */ - 1 /* dot */ - B32_LEN
     ))
     .unwrap()
