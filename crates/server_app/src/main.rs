@@ -32,6 +32,9 @@ struct Args {
     /// API key for email endpoint. DO NOT make other endpoints public even if you set this key!
     #[arg(long, short)]
     api_key: Option<String>,
+    /// Disable /new endpoint. This is useful if you want to use this server only for email creation.
+    #[arg(long)]
+    disable_new: bool,
 }
 
 #[tokio::main]
@@ -46,9 +49,13 @@ async fn main() -> anyhow::Result<()> {
     API_KEY.set(args.api_key).unwrap();
 
     let app = Router::new()
-        .route("/new", get(new_id))
         .route("/verify", get(verify_id))
         .route("/email/create", post(email::create::create_email));
+    let app = if args.disable_new {
+        app
+    } else {
+        app.route("/new", get(new_id))
+    };
     let listener = TcpListener::bind(args.bind).await.unwrap();
     axum::serve(listener, app).await.unwrap();
     Ok(())
